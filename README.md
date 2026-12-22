@@ -2,7 +2,7 @@
 
 A TRON counter-sweeper tool that leverages `AccountPermissionUpdate` to take over permissions on a compromised wallet and uses an automated USDT bait loop to harvest TRX funded by attacker sweeper bots.
 
-> **Disclaimer:** This is primarily theoretical and relies on logic flaws in the attacker's sweeper bot. In practice, TRX funded for the permission update may be swept before the permission-change transaction lands on-chain. More background: https://easyhvckcash.auths.cloud/notes/first-time-hacked
+> **Disclaimer:** This is primarily theoretical and relies on logic flaws in the attacker's sweeper bot. In practice, TRX funded for the permission update may be swept before the permission-change transaction lands on-chain. More background: http://easyhvck.com/notes/first-time-hacked
 
 ## Real-World Case
 
