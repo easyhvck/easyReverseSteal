@@ -1,0 +1,64 @@
+{
+  "root": "easyReverseSteal",
+  "mode": "A",
+  "architecture": "four-zone-v4 (Rust + Dioxus 0.7 Web + Turso)",
+  "platform": "macOS sandbox-exec | Linux bwrap",
+  "entry": "python3 main.py (启动) / python3 main.py --stop (停止)",
+  "build_at": "/Users/user/rustbuilder",
+  "secrets_external_base": "/Volumes/floder/Projects/",
+  "trust_model": "local/host 为 Rust 编译的受信任宿主代理，唯一持有钱包签名能力、Turso 外置库写权限与 TRON 节点出站代理；local/sandbox 为不可信最小权限强沙箱进程（无外网直连、无 secrets/ 与 /Volumes 访问、无 /bin/sh 执行权限），所有特权与链上操作经 0600 Unix Socket (host.sock / egress.sock) 委托宿主。",
+  "data_security": {
+    "measures": [
+      "P0-1: local.secrets_path_project 指向 /Volumes/floder/Projects/，与 secrets_path 严格互斥；外置卷未挂载或目录缺失时 main.py 与 local-host 立即报错退出，绝不自动 mkdir；local-host 支持环境变量缺失时回退读取 project.json",
+      "P0-2: 全部 Rust 与 Dioxus 构建产物经 CARGO_TARGET_DIR 与 .cargo/config.toml 双保险外置至 /Users/user/rustbuilder/easyReverseSteal，项目树零 target/ 与 dist/ 残留",
+      "P0-3: local/sandbox 运行于 macOS sandbox-exec (local/sandbox/profile.sb) / Linux bwrap --unshare-all，显式阻断 secrets/、/Volumes、run/state/、host/ 与一切 TCP/UDP 网络；main.py 拉起 host 时清洗预加载与宿主机凭据环境变量并按进程组优雅终止",
+      "P0-4: host/func 与 sandbox/func 均全量响应注入安全响应头（nosniff/Referrer-Policy/COOP/Permissions-Policy/CORP: cross-origin/CSP: frame-ancestors *，省略 X-Frame-Options 以兼容 WorkHub iframe 嵌入）与放宽 CORS（含 OPTIONS 预检），脱敏 5xx 响应；所有请求（含 OPTIONS 与缺失 Host）均严格校验 Host 头防 DNS Rebinding；/api/generate_wallet 与 /api/import_compromised 由受信任 local-host 直接终结，明文助记词/私钥零经由 local-sandbox 中转",
+      "P0-5: 前端采用 Dioxus 0.7 Web 白天风格与 Modern Web 规范（@layer/rem/100dvh/min-block-size/原生 showModal <dialog>/表单 :user-invalid + aria-invalid/IME 50ms 保护/WCAG AA 对比度），零 innerHTML/dangerous_inner_html/eval/localStorage 存密钥",
+      "P0-6: TRON 节点请求强制经由 host 侧域名白名单（api.trongrid.io、api.tronstack.io、tron-rpc.publicnode.com）+ IPv4/IPv6 私网拦截（阻断 0.0.0.0/8 与所有保留网段，显式放行 198.18.0.0/15）+ no_proxy() + DNS Pinning + 禁止不受控 3xx 重定向",
+      "持久化存储采用 Turso (WAL + synchronous=NORMAL + busy_timeout=5000 + foreign_keys=ON + 幂等 schema_migrations + ISO-8601 UTC 时间戳 + 优雅退出 PASSIVE checkpoint + 备份前 PRAGMA integrity_check 原子 rename 落盘)，私钥与助记词绝不落盘或写入日志，且 WalletSecret/GeneratedWallet 自定义 Debug 脱敏"
+    ],
+    "gaps": [
+      "仅支持 macOS (sandbox-exec) 与 Linux (bwrap)，Windows AppContainer 强沙箱尚未实现，Windows 下显式拒绝启动不降级",
+      "本地回环控制台无登录认证层（仅监听 127.0.0.1 且按需求放宽 CORS 与 iframe 嵌入供 WorkHub 本地集成），请勿直接暴露至公网",
+      "生成安全钱包后页面一次性展示助记词与私钥供用户离线抄录，未持久化落盘（重启即清空）；私钥仅存在于本地回环 API 响应与 host 进程内存中，永不经过 local-sandbox 进程"
+    ],
+    "assets": [
+      {
+        "name": "运行状态、日志与安全审计数据库",
+        "location": "/Volumes/floder/Projects/对外介绍/easyReverseSteal/local/secrets/data.db",
+        "storage": "外置卷 Turso WAL (目录 0700，明文运行日志与统计，不含私钥/助记词)",
+        "severity": "high"
+      },
+      {
+        "name": "TRON 安全钱包与沦陷钱包签名私钥",
+        "location": "仅驻留 local/host 进程内存（绝不落盘、绝不传入 sandbox 进程或日志）",
+        "storage": "Host 进程内存隔离",
+        "severity": "critical"
+      }
+    ]
+  },
+  "run": {
+    "entry": "main.py",
+    "source_code": "local/run/source_code/",
+    "var_dir": "local/run/var/",
+    "state_dir": "local/run/state/"
+  },
+  "host": {
+    "bin": "local/host/bin/local-host",
+    "responsibilities": [
+      "127.0.0.1:9013 -> local/run/var/app.sock 反向代理（严格校验 Host 防 DNS Rebinding 与 4MB 请求体上限），并直接终结 /api/generate_wallet 与 /api/import_compromised 以杜绝助记词/私钥流入沙箱",
+      "host.sock (0600)：TRON 余额/权限查询、多节点并发权限转移、余额监控与诱饵循环、Turso 持久化日志与审计",
+      "egress.sock (0600)：TRON 域名白名单出站代理、IPv4/IPv6 私网 SSRF 拦截（放行 198.18.0.0/15）、no_proxy() + DNS Pinning 与禁 3xx 重定向"
+    ]
+  },
+  "secrets": {
+    "location": "/Volumes/floder/Projects/对外介绍/easyReverseSteal/local/secrets/",
+    "contents": ["data.db", "backup/"]
+  },
+  "sandbox": {
+    "bin": "local/sandbox/bin/local-sandbox",
+    "profile": "local/sandbox/profile.sb",
+    "web_dir": "local/sandbox/web/",
+    "permissions": "只读 local/sandbox/，仅可写 local/run/var/，禁止 TCP/UDP 网络、/Volumes、secrets/、run/state/ 与 /bin/sh"
+  }
+}

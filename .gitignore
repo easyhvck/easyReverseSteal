@@ -1,0 +1,13 @@
+.cargo/config.toml
+local/run/source_code/.cargo/config.toml
+local/run/state/
+local/run/var/
+local/secrets/
+local/host/bin/
+local/sandbox/bin/
+local/sandbox/web/
+target/
+dist/
+__pycache__/
+*.pyc
+.DS_Store

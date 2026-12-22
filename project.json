@@ -1,0 +1,10 @@
+{
+  "local": {
+    "listen": "127.0.0.1:9013",
+    "runos": "macos_arm64",
+    "build_at": "/Users/user/rustbuilder",
+    "secrets_path_project": "/Volumes/floder/Projects/",
+    "ui": "web"
+  },
+  "remote": {}
+}

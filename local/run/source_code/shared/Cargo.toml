@@ -1,0 +1,10 @@
+[package]
+name = "easyreversesteal-local-shared"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true

@@ -1,0 +1,43 @@
+(version 1)
+(deny default)
+
+;; 允许读取基础系统库（只读）
+(allow file-read*
+    (subpath "/usr/lib")
+    (subpath "/usr/share")
+    (subpath "/System/Library")
+    (literal "/")
+    (literal "/dev/null")
+    (literal "/dev/urandom")
+    (literal "/dev/random")
+    (subpath "/private/var/db/dyld")
+    (subpath "/System/Cryptexes")
+)
+(allow file-read-metadata)
+
+;; 仅允许执行 sandbox/bin 下的目标二进制，禁止 /bin/sh 与其他外部命令
+(allow process-exec (literal (param "SANDBOX_BIN")))
+(allow signal (target self))
+(allow sysctl-read)
+(allow mach-lookup)
+
+;; 允许只读访问 sandbox/ 目录（禁止写入）
+(allow file-read* (subpath (param "SANDBOX_DIR")))
+
+;; 仅允许读写 run/var/ 通信目录（0600 Socket）与 /dev/null
+(allow file-read* file-write* (subpath (param "RUN_VAR_DIR")))
+(allow file-write* (literal "/dev/null"))
+
+;; 仅允许 Unix Domain Socket 通信，禁止一切 TCP/UDP 出站与监听
+(allow network* (local unix))
+
+;; 显式拒绝敏感路径、外置卷、控制态目录与宿主机目录
+(deny file-read* file-write*
+    (subpath (param "SECRETS_DIR"))
+    (subpath "/Volumes")
+    (subpath (param "RUN_STATE_DIR"))
+    (subpath (param "HOST_DIR"))
+    (subpath (param "REMOTE_DIR"))
+    (subpath "/private/etc")
+    (subpath "/etc")
+)
